@@ -1,18 +1,39 @@
 import json
-from dataclasses import asdict
 from typing import Any
 
 from langchain_core.tools import StructuredTool
 
 from repositories.fake_store_repository import FakeStoreRepository
 
+MAX_PRODUCTS = 20
 
-def _build_success_payload(data: list[dict[str, Any]]) -> str:
-    return json.dumps({"success": True, "data": data, "error": None})
+
+def _build_success_payload(data: list[dict[str, Any]], total: int | None = None) -> str:
+    payload: dict[str, Any] = {"success": True, "data": data, "error": None}
+    if total is not None:
+        payload["total"] = total
+    return json.dumps(payload)
 
 
 def _build_error_payload(error: str) -> str:
     return json.dumps({"success": False, "data": None, "error": error})
+
+
+def _summarize_product(product) -> dict[str, Any]:
+    return {
+        "id": product.id,
+        "title": product.title,
+        "price": product.price,
+        "description": product.description,
+        "category": product.category.name,
+    }
+
+
+def _summarize_category(category) -> dict[str, Any]:
+    return {
+        "id": category.id,
+        "name": category.name,
+    }
 
 
 def create_fake_store_tools(repository: FakeStoreRepository) -> list[StructuredTool]:
@@ -24,7 +45,9 @@ def create_fake_store_tools(repository: FakeStoreRepository) -> list[StructuredT
                     "Unable to retrieve products from fake store repository."
                 )
 
-            return _build_success_payload([asdict(product) for product in products])
+            total = len(products)
+            summarized = [_summarize_product(p) for p in products[:MAX_PRODUCTS]]
+            return _build_success_payload(summarized, total=total)
         except Exception as exc:
             return _build_error_payload(str(exc))
 
@@ -36,7 +59,7 @@ def create_fake_store_tools(repository: FakeStoreRepository) -> list[StructuredT
                     "Unable to retrieve categories from fake store repository."
                 )
 
-            return _build_success_payload([asdict(category) for category in categories])
+            return _build_success_payload([_summarize_category(c) for c in categories])
         except Exception as exc:
             return _build_error_payload(str(exc))
 
@@ -44,7 +67,7 @@ def create_fake_store_tools(repository: FakeStoreRepository) -> list[StructuredT
         StructuredTool.from_function(
             func=get_fake_store_products,
             name="get_fake_store_products",
-            description="Gets all fake store products from repository and returns JSON.",
+            description="Gets fake store products (up to 20) with id, title, price, description and category. Returns JSON with total count.",
         ),
         StructuredTool.from_function(
             func=get_fake_store_categories,

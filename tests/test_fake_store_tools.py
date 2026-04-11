@@ -48,7 +48,7 @@ def test_products_tool_returns_success_payload() -> None:
     assert payload["success"] is True
     assert payload["error"] is None
     assert payload["data"][0]["title"] == "Laptop"
-    assert payload["data"][0]["category"]["name"] == "electronics"
+    assert payload["data"][0]["category"] == "electronics"
     repository.get_products.assert_called_once_with()
 
 
