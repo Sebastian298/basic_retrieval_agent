@@ -1,5 +1,6 @@
 from dataclasses import dataclass
-from models.fake_store import Category
+
+from .category import Category
 
 @dataclass
 class Product:
